@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Billing — DineX</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="index.html" class="logo"><img src="assets/logo.png" alt="DineX"></a>
+      <div class="tabs" id="nav-tabs" style="display:none;">
+        <a class="tab-btn" data-view="home" href="index.html">Home</a>
+        <a class="tab-btn" data-view="inventory" href="inventory.html">Inventory</a>
+        <a class="tab-btn" data-view="billing" href="billing.html">Billing</a>
+      </div>
+      <div class="nav-right" id="nav-right"></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="section-title">New Bill</div>
+    <div class="section-sub">Tap a product to add it to the current bill.</div>
+
+    <div class="bill-layout">
+      <div class="card">
+        <div class="product-pick" id="product-pick"></div>
+        <div class="empty-note" id="billing-empty" style="display:none;">
+          No products in inventory yet. <a href="inventory.html" style="text-decoration:underline;">Add some from the Inventory tab</a>.
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="font-weight:700; font-size:15px; margin-bottom:4px;">Table Bill</div>
+        <div id="bill-items"><div class="empty-note" style="padding:20px 0;">Bill is empty</div></div>
+        <div class="bill-summary">
+          <div class="sum-row"><span>Subtotal</span><span class="val" id="sum-subtotal">₹0.00</span></div>
+          <div class="sum-row"><span>GST</span><span class="val" id="sum-gst">₹0.00</span></div>
+          <div class="sum-row total"><span>Total</span><span class="val" id="sum-total">₹0.00</span></div>
+        </div>
+        <button class="print-btn" id="print-btn" disabled>Print bill</button>
+        <button class="clear-btn" id="clear-btn" style="display:none;">Clear bill</button>
+      </div>
+    </div>
+  </div>
+</main>
+
+<!-- Hidden printable receipt -->
+<div id="receipt-print" class="receipt">
+  <div class="rlogo"><img src="assets/logo.png" alt="DineX"></div>
+  <div class="rtitle" id="r-restaurant-name"></div>
+  <div class="rsub" id="r-datetime"></div>
+  <hr>
+  <div id="r-lines"></div>
+  <hr>
+  <div class="rline"><span>Subtotal</span><span id="r-subtotal"></span></div>
+  <div class="rline"><span>GST</span><span id="r-gst"></span></div>
+  <div class="rtotal"><span>TOTAL</span><span id="r-total"></span></div>
+</div>
+
+<script src="assets/shared.js"></script>
+<script>
+  let currentUser = null;
+  let products = [];
+  let bill = {}; // productId -> quantity (session-only, on purpose)
+
+  function renderProductPick() {
+    const pick = document.getElementById('product-pick');
+    const empty = document.getElementById('billing-empty');
+    pick.innerHTML = '';
+    empty.style.display = products.length ? 'none' : 'block';
+
+    products.forEach(p => {
+      const div = document.createElement('div');
+      div.className = 'pick-item';
+      div.innerHTML = `
+        <div>
+          <div class="pi-name">${escapeHtml(p.name)}</div>
+          <div class="pi-meta">₹${p.price.toFixed(2)} · GST ${trimGst(p.gst.toFixed(2))}%</div>
+        </div>
+        <button data-id="${p.id}">Add</button>
+      `;
+      pick.appendChild(div);
+    });
+
+    document.querySelectorAll('.pick-item button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = parseInt(btn.dataset.id);
+        bill[id] = (bill[id] || 0) + 1;
+        renderBill();
+      });
+    });
+  }
+
+  function changeQty(id, delta) {
+    bill[id] = (bill[id] || 0) + delta;
+    if (bill[id] <= 0) delete bill[id];
+    renderBill();
+  }
+
+  function renderBill() {
+    const container = document.getElementById('bill-items');
+    const printBtn = document.getElementById('print-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const ids = Object.keys(bill);
+
+    if (ids.length === 0) {
+      container.innerHTML = '<div class="empty-note" style="padding:20px 0;">Bill is empty</div>';
+      document.getElementById('sum-subtotal').textContent = '₹0.00';
+      document.getElementById('sum-gst').textContent = '₹0.00';
+      document.getElementById('sum-total').textContent = '₹0.00';
+      printBtn.disabled = true;
+      clearBtn.style.display = 'none';
+      return;
+    }
+
+    container.innerHTML = '';
+    let subtotal = 0, gstTotal = 0;
+
+    ids.forEach(idStr => {
+      const id = parseInt(idStr);
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const qty = bill[id];
+      const lineBase = p.price * qty;
+      const lineGst = lineBase * (p.gst / 100);
+      subtotal += lineBase;
+      gstTotal += lineGst;
+
+      const row = document.createElement('div');
+      row.className = 'bill-item';
+      row.innerHTML = `
+        <div class="bi-left">
+          <div class="bi-name">${escapeHtml(p.name)}</div>
+          <div class="bi-meta">₹${p.price.toFixed(2)} × ${qty} · GST ${trimGst(p.gst.toFixed(2))}%</div>
+        </div>
+        <div class="qty-ctrl">
+          <button data-id="${id}" data-delta="-1">−</button>
+          <span>${qty}</span>
+          <button data-id="${id}" data-delta="1">+</button>
+        </div>
+        <div class="bi-amt">₹${(lineBase + lineGst).toFixed(2)}</div>
+      `;
+      container.appendChild(row);
+    });
+
+    document.querySelectorAll('.qty-ctrl button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        changeQty(parseInt(btn.dataset.id), parseInt(btn.dataset.delta));
+      });
+    });
+
+    const total = subtotal + gstTotal;
+    document.getElementById('sum-subtotal').textContent = '₹' + subtotal.toFixed(2);
+    document.getElementById('sum-gst').textContent = '₹' + gstTotal.toFixed(2);
+    document.getElementById('sum-total').textContent = '₹' + total.toFixed(2);
+    printBtn.disabled = false;
+    clearBtn.style.display = 'block';
+  }
+
+  document.getElementById('clear-btn').addEventListener('click', () => {
+    bill = {};
+    renderBill();
+  });
+
+  document.getElementById('print-btn').addEventListener('click', () => {
+    const ids = Object.keys(bill);
+    if (ids.length === 0) return;
+
+    const linesEl = document.getElementById('r-lines');
+    linesEl.innerHTML = '';
+    let subtotal = 0, gstTotal = 0;
+
+    ids.forEach(idStr => {
+      const id = parseInt(idStr);
+      const p = products.find(x => x.id === id);
+      if (!p) return;
+      const qty = bill[id];
+      const lineBase = p.price * qty;
+      const lineGst = lineBase * (p.gst / 100);
+      subtotal += lineBase;
+      gstTotal += lineGst;
+
+      const line = document.createElement('div');
+      line.className = 'rline';
+      line.innerHTML = `<span>${escapeHtml(p.name)} × ${qty}</span><span>₹${(lineBase + lineGst).toFixed(2)}</span>`;
+      linesEl.appendChild(line);
+    });
+
+    document.getElementById('r-subtotal').textContent = '₹' + subtotal.toFixed(2);
+    document.getElementById('r-gst').textContent = '₹' + gstTotal.toFixed(2);
+    document.getElementById('r-total').textContent = '₹' + (subtotal + gstTotal).toFixed(2);
+    document.getElementById('r-datetime').textContent = new Date().toLocaleString('en-IN');
+    document.getElementById('r-restaurant-name').textContent = currentUser.name;
+
+    window.print();
+  });
+
+  (async () => {
+    currentUser = await initNav('billing', { requireAuth: true });
+    if (!currentUser) return;
+
+    const data = await loadInventory(currentUser.username);
+    products = data.products;
+    renderProductPick();
+    renderBill();
+  })();
+</script>
+
+</body>
+</html>

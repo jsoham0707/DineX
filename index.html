@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DineX — Billing</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<div id="preloader">
+  <div class="pre-logo-wrap">
+    <img src="assets/logo.png" alt="DineX" class="pre-logo">
+    <div class="pre-bar"></div>
+  </div>
+</div>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="index.html" class="logo"><img src="assets/logo.png" alt="DineX"></a>
+      <div class="tabs" id="nav-tabs" style="display:none;">
+        <a class="tab-btn" data-view="home" href="index.html">Home</a>
+        <a class="tab-btn" data-view="inventory" href="inventory.html">Inventory</a>
+        <a class="tab-btn" data-view="billing" href="billing.html">Billing</a>
+      </div>
+      <div class="nav-right" id="nav-right"></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+
+    <div class="home-hero" id="hero-logged-out">
+      <span class="eyebrow">Restaurant billing, simplified</span>
+      <h1>Bill orders in seconds, not spreadsheets.</h1>
+      <p>DineX is a lightweight billing tool for small restaurants. Add your menu once, then bill orders with tax calculated automatically — and print the receipt.</p>
+      <div class="home-actions">
+        <a class="btn btn-primary" href="signup.html">Create your account</a>
+        <a class="btn btn-line" href="login.html">Log in</a>
+      </div>
+    </div>
+
+    <div class="home-hero" id="hero-logged-in" style="display:none;">
+      <span class="eyebrow">Welcome back</span>
+      <h1>Bill orders in seconds, not spreadsheets.</h1>
+      <p>Add your menu once, then bill orders with tax calculated automatically — and print the receipt.</p>
+      <div class="home-actions">
+        <a class="btn btn-primary" href="inventory.html">Manage inventory</a>
+        <a class="btn btn-line" href="billing.html">Start billing</a>
+      </div>
+    </div>
+
+    <div class="home-strip">
+      <div>
+        <h3>1. Set up inventory</h3>
+        <p>Add each item on your menu with its price and GST rate — takes a minute per item.</p>
+      </div>
+      <div>
+        <h3>2. Bill an order</h3>
+        <p>Pick items from your list, set the quantity, and the total — with tax — is calculated for you.</p>
+      </div>
+      <div>
+        <h3>3. Print the bill</h3>
+        <p>One click gives the customer a clean, itemised receipt.</p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<script src="assets/shared.js"></script>
+<script>
+  (async () => {
+    const user = await initNav('home');
+    document.getElementById('hero-logged-out').style.display = user ? 'none' : 'block';
+    document.getElementById('hero-logged-in').style.display = user ? 'block' : 'none';
+    hidePreloader();
+  })();
+</script>
+
+</body>
+</html>

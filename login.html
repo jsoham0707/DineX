@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Log in — DineX</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="index.html" class="logo"><img src="assets/logo.png" alt="DineX"></a>
+      <div class="tabs" id="nav-tabs" style="display:none;">
+        <a class="tab-btn" data-view="home" href="index.html">Home</a>
+        <a class="tab-btn" data-view="inventory" href="inventory.html">Inventory</a>
+        <a class="tab-btn" data-view="billing" href="billing.html">Billing</a>
+      </div>
+      <div class="nav-right" id="nav-right"></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-logo"><img src="assets/logo.png" alt="DineX"></div>
+        <div class="auth-title">Log in</div>
+        <div class="auth-sub">Welcome back — log in to your dashboard.</div>
+
+        <div class="alert alert-error" id="login-error" style="display:none;"></div>
+
+        <form id="login-form">
+          <div class="auth-field">
+            <label>Username</label>
+            <input type="text" id="login-username" autocomplete="username" required>
+          </div>
+          <div class="auth-field">
+            <label>Password</label>
+            <input type="password" id="login-password" autocomplete="current-password" required>
+          </div>
+          <button class="auth-submit" type="submit">Log in</button>
+        </form>
+
+        <div class="auth-switch">
+          New to DineX? <a href="signup.html">Create an account</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/shared.js"></script>
+<script>
+  (async () => {
+    await initNav('', { guestOnly: true });
+  })();
+
+  document.getElementById('login-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('login-error');
+    errorEl.style.display = 'none';
+
+    const username = document.getElementById('login-username').value.trim();
+    const password = document.getElementById('login-password').value;
+
+    const users = await loadUsers();
+    const user = users[username];
+
+    if (!user || user.password !== password) {
+      errorEl.textContent = 'Incorrect username or password.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    await saveSession(username);
+    window.location.href = 'index.html';
+  });
+</script>
+
+</body>
+</html>

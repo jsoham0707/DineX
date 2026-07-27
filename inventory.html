@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Inventory — DineX</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="index.html" class="logo"><img src="assets/logo.png" alt="DineX"></a>
+      <div class="tabs" id="nav-tabs" style="display:none;">
+        <a class="tab-btn" data-view="home" href="index.html">Home</a>
+        <a class="tab-btn" data-view="inventory" href="inventory.html">Inventory</a>
+        <a class="tab-btn" data-view="billing" href="billing.html">Billing</a>
+      </div>
+      <div class="nav-right" id="nav-right"></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="section-title">Inventory</div>
+    <div class="section-sub">Add the products your restaurant sells, with price and GST rate.</div>
+
+    <div class="alert alert-error" id="inv-error" style="display:none;"></div>
+
+    <div class="card">
+      <form id="add-product-form">
+        <div class="form-row">
+          <div class="field">
+            <label>Product name</label>
+            <input type="text" id="inp-name" placeholder="e.g. Margherita Pizza" required>
+          </div>
+          <div class="field">
+            <label>Price (₹)</label>
+            <input type="number" id="inp-price" placeholder="249" min="0" step="0.01" required>
+          </div>
+          <div class="field">
+            <label>GST (%)</label>
+            <input type="number" id="inp-gst" placeholder="5" min="0" step="0.01">
+          </div>
+          <button class="add-btn" type="submit">Add product</button>
+        </div>
+      </form>
+    </div>
+
+    <table id="inventory-table" style="display:none;">
+      <thead>
+        <tr>
+          <th>Product</th>
+          <th class="num">Price</th>
+          <th class="num">GST %</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="inventory-body"></tbody>
+    </table>
+    <div class="empty-note" id="inventory-empty">No products yet — add your first one above.</div>
+  </div>
+</main>
+
+<script src="assets/shared.js"></script>
+<script>
+  let currentUser = null;
+  let products = [];
+  let nextId = 1;
+
+  async function persist() {
+    await saveInventory(currentUser.username, products, nextId);
+  }
+
+  function render() {
+    const body = document.getElementById('inventory-body');
+    const empty = document.getElementById('inventory-empty');
+    const table = document.getElementById('inventory-table');
+
+    body.innerHTML = '';
+    const hasProducts = products.length > 0;
+    empty.style.display = hasProducts ? 'none' : 'block';
+    table.style.display = hasProducts ? 'table' : 'none';
+
+    products.forEach(p => {
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td>${escapeHtml(p.name)}</td>
+        <td class="num">₹${p.price.toFixed(2)}</td>
+        <td class="num">${trimGst(p.gst.toFixed(2))}%</td>
+        <td style="text-align:right;"><button class="del-btn" data-id="${p.id}">Remove</button></td>
+      `;
+      body.appendChild(tr);
+    });
+
+    document.querySelectorAll('.del-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const id = parseInt(btn.dataset.id);
+        products = products.filter(p => p.id !== id);
+        await persist();
+        render();
+      });
+    });
+  }
+
+  document.getElementById('add-product-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('inv-error');
+    errorEl.style.display = 'none';
+
+    const nameEl = document.getElementById('inp-name');
+    const priceEl = document.getElementById('inp-price');
+    const gstEl = document.getElementById('inp-gst');
+
+    const name = nameEl.value.trim();
+    const price = parseFloat(priceEl.value);
+    const gst = parseFloat(gstEl.value);
+
+    if (!name || isNaN(price) || price < 0) {
+      errorEl.textContent = 'Please enter a product name and a valid price.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    products.push({ id: nextId++, name, price, gst: isNaN(gst) ? 0 : gst });
+    await persist();
+
+    nameEl.value = ''; priceEl.value = ''; gstEl.value = '';
+    nameEl.focus();
+    render();
+  });
+
+  (async () => {
+    currentUser = await initNav('inventory', { requireAuth: true });
+    if (!currentUser) return;
+
+    const data = await loadInventory(currentUser.username);
+    products = data.products;
+    nextId = data.nextId;
+    render();
+  })();
+</script>
+
+</body>
+</html>

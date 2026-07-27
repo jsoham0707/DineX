@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sign up — DineX</title>
+<link rel="icon" type="image/png" href="assets/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <nav>
+      <a href="index.html" class="logo"><img src="assets/logo.png" alt="DineX"></a>
+      <div class="tabs" id="nav-tabs" style="display:none;">
+        <a class="tab-btn" data-view="home" href="index.html">Home</a>
+        <a class="tab-btn" data-view="inventory" href="inventory.html">Inventory</a>
+        <a class="tab-btn" data-view="billing" href="billing.html">Billing</a>
+      </div>
+      <div class="nav-right" id="nav-right"></div>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <div class="wrap">
+    <div class="auth-wrap">
+      <div class="auth-card">
+        <div class="auth-logo"><img src="assets/logo.png" alt="DineX"></div>
+        <div class="auth-title">Create your account</div>
+        <div class="auth-sub">Set up DineX for your restaurant.</div>
+
+        <div class="alert alert-error" id="signup-error" style="display:none;"></div>
+
+        <form id="signup-form">
+          <div class="auth-field">
+            <label>Restaurant / your name</label>
+            <input type="text" id="signup-name" required>
+          </div>
+          <div class="auth-field">
+            <label>Username</label>
+            <input type="text" id="signup-username" autocomplete="username" required>
+          </div>
+          <div class="auth-field">
+            <label>Password</label>
+            <input type="password" id="signup-password" autocomplete="new-password" required>
+          </div>
+          <button class="auth-submit" type="submit">Create account</button>
+        </form>
+
+        <div class="auth-switch">
+          Already have an account? <a href="login.html">Log in</a>
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script src="assets/shared.js"></script>
+<script>
+  (async () => {
+    await initNav('', { guestOnly: true });
+  })();
+
+  document.getElementById('signup-form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errorEl = document.getElementById('signup-error');
+    errorEl.style.display = 'none';
+
+    const name = document.getElementById('signup-name').value.trim();
+    const username = document.getElementById('signup-username').value.trim();
+    const password = document.getElementById('signup-password').value;
+
+    if (!name || !username || !password) {
+      errorEl.textContent = 'Please fill in every field.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    const users = await loadUsers();
+    if (users[username]) {
+      errorEl.textContent = 'That username is already taken.';
+      errorEl.style.display = 'block';
+      return;
+    }
+
+    users[username] = { name, password };
+    await saveUsers(users);
+    await saveSession(username);
+    window.location.href = 'index.html';
+  });
+</script>
+
+</body>
+</html>
